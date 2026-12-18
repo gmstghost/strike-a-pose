@@ -36,7 +36,6 @@ def draw_wait(frame, text, g, now):
         wg.blend_rect(frame, (box[0], box[1]), (box[2], box[3]), alpha=0.35)
         wg.draw_pose_figure(frame, g.pose_mgr.get_pose_angles(name), box, WHITE)
 
-    text.add(f"도전 비용  {pr.COIN_PRICE:,}원", (w // 2, h * 0.74), 40 * s, WHITE, outline=2)
     blink = 0.5 + 0.5 * math.sin(now * 5)
     text.add("SPACE 를 눌러 시작!", (w // 2, h * 0.83), 54 * s,
              wg.lerp_color((90, 90, 90), YELLOW, blink), outline=int(3 * s))
@@ -156,7 +155,7 @@ def draw_result(frame, text, g, now):
 
 
 DRAWERS = {
-    pr.STATE_WAIT_COIN: draw_wait,
+    pr.STATE_WAIT: draw_wait,
     pr.STATE_COUNTDOWN: draw_countdown,
     pr.STATE_PLAYING: draw_playing,
     pr.STATE_RESULT: draw_result,

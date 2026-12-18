@@ -13,7 +13,6 @@ MODEL_URL = (
 CHALLENGE_TIME = 8          # 도전 제한시간(초)
 SUCCESS_THRESHOLD = 90      # 성공 기준 일치율(%)
 COUNTDOWN_SEC = 3           # 시작 전 카운트다운(초)
-COIN_PRICE = 500            # 원 (화면 표시용 - 실제 결제는 하드웨어 연동 필요)
 RESULT_DISPLAY_SEC = 4      # 결과 화면 유지 시간(초)
 HOLD_SEC = 0.5              # 성공 기준 이상을 이 시간만큼 유지해야 성공(초)
 URGENT_TIME = 3             # 남은 시간이 이 이하면 타이머가 빨갛게 깜빡임(초)
@@ -24,7 +23,7 @@ MIN_VISIBILITY = 0.5        # 이보다 가시성이 낮은 관절은 '안 보�
 ANGLE_TOLERANCE = 90.0      # 목표 각도와 이만큼 차이 나면 해당 관절 0점
 
 # 카메라 / 창
-CAMERA_INDEX = 0            # USB 웹캠 번호 (노트북 내장 카메라는 보통 0)
+CAMERA_INDEX = 1            # USB 웹캠 번호 (노트북 내장 카메라는 보통 0)
 CAMERA_WIDTH, CAMERA_HEIGHT = 1280, 720
 WINDOW_NAME = "포즈를 맞춰라!"
 WINDOW_POS = (1920, 0)      # 보조 모니터 위치 (주 모니터 가로 해상도)
@@ -52,6 +51,16 @@ ANGLE_DEFS = {
 }
 WEIGHTS = {k: 1.0 for k in ANGLE_DEFS}
 
+# 0~360도로 방향까지 구분하는 관절 (나머지는 0~180도)
+#   0~180  : 몸 바깥쪽으로 벌림 (어깨 0=팔 내림, 90=옆으로, 180=머리 위)
+#   180~360: 몸 안쪽/반대편으로 넘어감 (예: 어깨 200 = 머리 위를 지나 반대쪽으로 기울임)
+# 값은 거울 모드 화면 기준 회전 방향 보정 부호 (팔꿈치/무릎은 정면 카메라로 굽는 방향을
+# 구분할 수 없어서 0~180 유지)
+SIGNED_JOINTS = {
+    "left_shoulder": -1, "right_shoulder": +1,
+    "left_hip": +1, "right_hip": -1,
+}
+
 # 스켈레톤 그리기용 연결선 (표준 33점 포즈 토폴로지, 상반신+하반신 위주)
 POSE_CONNECTIONS = [
     (11, 12), (11, 13), (13, 15), (12, 14), (14, 16),
@@ -64,7 +73,7 @@ POSE_CONNECTIONS = [
 # ==================================================================
 # 3. 게임 상태
 # ==================================================================
-STATE_WAIT_COIN = "WAIT_COIN"
+STATE_WAIT = "WAIT"
 STATE_COUNTDOWN = "COUNTDOWN"
 STATE_PLAYING = "PLAYING"
 STATE_RESULT = "RESULT"

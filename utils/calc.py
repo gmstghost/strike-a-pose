@@ -13,6 +13,24 @@ def calc_angle(a, b, c):
     return math.degrees(math.acos(cos_angle))
 
 
+def calc_signed_angle(a, b, c, sign=1):
+    """b 에서 ba -> bc 로 회전한 각도 (0~360). sign 으로 회전 방향을 뒤집는다."""
+    ba = (a[0] - b[0], a[1] - b[1])
+    bc = (c[0] - b[0], c[1] - b[1])
+    cross = ba[0] * bc[1] - ba[1] * bc[0]
+    dot = ba[0] * bc[0] + ba[1] * bc[1]
+    return (sign * math.degrees(math.atan2(cross, dot))) % 360.0
+
+
+def angle_diff(name, current, target):
+    """방향 있는 관절은 0/360 경계를 넘어가는 차이를 짧은 쪽으로 계산한다."""
+    d = abs(current - target)
+    if name in pr.SIGNED_JOINTS:
+        d %= 360.0
+        d = min(d, 360.0 - d)
+    return d
+
+
 def _visibility(lm):
     v = getattr(lm, "visibility", None)
     return 1.0 if v is None else v
@@ -30,7 +48,8 @@ def extract_angles(landmarks, width, height):
         if min(_visibility(p) for p in pts) < pr.MIN_VISIBILITY:
             continue
         a, b, c = [(p.x * width, p.y * height) for p in pts]
-        angles[name] = calc_angle(a, b, c)
+        sign = pr.SIGNED_JOINTS.get(name)
+        angles[name] = calc_signed_angle(a, b, c, sign) if sign else calc_angle(a, b, c)
     return angles
 
 
@@ -42,7 +61,7 @@ def calc_joint_scores(current_angles, target_angles):
         if current is None:
             scores[name] = 0.0
         else:
-            scores[name] = max(0.0, 1 - abs(current - target) / pr.ANGLE_TOLERANCE)
+            scores[name] = max(0.0, 1 - angle_diff(name, current, target) / pr.ANGLE_TOLERANCE)
     return scores
 
 

@@ -190,7 +190,8 @@ class PoseEditor:
         for i, joint in enumerate(JOINTS, start=1):
             ttk.Label(mid, text=JOINT_LABELS.get(joint, joint), width=12).grid(row=i, column=0, sticky="w")
             var = tk.IntVar(value=0)
-            scale = tk.Scale(mid, from_=0, to=180, orient="horizontal", length=260, variable=var,
+            max_angle = 359 if joint in pr.SIGNED_JOINTS else 180
+            scale = tk.Scale(mid, from_=0, to=max_angle, orient="horizontal", length=260, variable=var,
                              resolution=1, command=lambda v, j=joint: self._on_scale(j))
             scale.grid(row=i, column=1, sticky="we")
             live = ttk.Label(mid, text="", width=10, foreground="#888")
@@ -205,7 +206,9 @@ class PoseEditor:
         sym.grid(row=row + 1, column=0, columnspan=3, sticky="w")
         ttk.Button(sym, text="왼쪽 → 오른쪽 복사", command=lambda: self.copy_side("left")).pack(side="left")
         ttk.Button(sym, text="오른쪽 → 왼쪽 복사", command=lambda: self.copy_side("right")).pack(side="left", padx=4)
-        ttk.Label(mid, text="0° = 완전히 접힘, 180° = 쭉 폄\n어깨: 0° 팔 내림 / 90° 옆으로 / 180° 위로",
+        ttk.Label(mid, text="팔꿈치/무릎: 0° 완전히 접힘 ~ 180° 쭉 폄\n"
+                            "어깨: 0° 팔 내림 / 90° 옆으로 / 180° 머리 위 / 270° 몸 앞 반대쪽\n"
+                            "골반: 180° 똑바로 / 90° 다리 옆으로 / 180° 이상 = 반대쪽 다리 쪽으로 꼬기",
                   foreground="#666").grid(row=row + 2, column=0, columnspan=3, sticky="w", pady=(10, 0))
 
         # 오른쪽: 미리보기 / 카메라

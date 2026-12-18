@@ -49,7 +49,7 @@ class PoseGameController:
         self.last_timestamp_ms = -1
 
         # 상태 변수들 (ui.screens 가 읽어서 화면을 그림)
-        self.state = pr.STATE_WAIT_COIN
+        self.state = pr.STATE_WAIT
         self.state_start = time.monotonic()
         self.current_pose_name = None
         self.target_angles = {}
@@ -123,13 +123,13 @@ class PoseGameController:
 
         elif self.state == pr.STATE_RESULT:
             if now - self.state_start > pr.RESULT_DISPLAY_SEC:
-                self._set_state(pr.STATE_WAIT_COIN, now)
+                self._set_state(pr.STATE_WAIT, now)
 
     def handle_key(self, key, now):
         """False 를 반환하면 게임 종료"""
         if key in (ord('q'), 27):  # q 또는 ESC
             return False
-        if key == ord(' ') and self.state in (pr.STATE_WAIT_COIN, pr.STATE_RESULT):
+        if key == ord(' ') and self.state in (pr.STATE_WAIT, pr.STATE_RESULT):
             self.start_challenge(now)
         return True
 
