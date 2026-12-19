@@ -5,6 +5,7 @@ import * as wg from "./widgets.js";
 import { DRAWERS } from "./screens.js";
 import { loadPoses } from "./poses.js";
 import { createLandmarker, cameraSupported, PoseCamera } from "./vision.js";
+import * as booth from "./booth.js";
 
 const canvas = document.getElementById("screen");
 const ctx = canvas.getContext("2d");
@@ -40,6 +41,11 @@ class PoseGame {
     this.success = false;
     this.finalScore = 0;
     this.playerStatus = "none"; // none / partial / ok
+
+    // 축제 DB 연동
+    this.player = null;      // { sid, name } — 학번 확인된 학생
+    this.save = null;        // 점수 저장 상태 { state: saving / ok / pending / error, msg }
+    this.onFinish = null;    // 도전이 끝나면 호출 (점수 저장)
   }
 
   setState(state, now) {
@@ -57,7 +63,11 @@ class PoseGame {
   }
 
   canStart() {
-    return this.state === pr.STATE_WAIT || this.state === pr.STATE_RESULT;
+    return (this.state === pr.STATE_WAIT || this.state === pr.STATE_RESULT) && this.poseNames.length > 0;
+  }
+
+  inChallenge() {
+    return this.state === pr.STATE_COUNTDOWN || this.state === pr.STATE_PLAYING;
   }
 
   startChallenge(now) {
@@ -75,6 +85,7 @@ class PoseGame {
     this.success = success;
     this.finalScore = success ? this.score : this.bestScore;
     this.setState(pr.STATE_RESULT, now);
+    this.onFinish?.(this);
   }
 
   update(now, currentAngles) {
@@ -107,7 +118,12 @@ class PoseGame {
 
       if (this.remainingTime(now) <= 0) this.finish(now, false);
     } else if (this.state === pr.STATE_RESULT) {
-      if (now - this.stateStart > pr.RESULT_DISPLAY_SEC) this.setState(pr.STATE_WAIT, now);
+      // 점수 저장이 끝날 때까지는 결과 화면을 유지한다
+      if (now - this.stateStart > pr.RESULT_DISPLAY_SEC && this.save?.state !== "saving") {
+        this.player = null;
+        this.save = null;
+        this.setState(pr.STATE_WAIT, now);
+      }
     }
   }
 
@@ -161,6 +177,13 @@ document.getElementById("settings-btn").addEventListener("click", () => toggleSe
 document.getElementById("settings-close").addEventListener("click", () => toggleSettings(false));
 document.getElementById("fullscreen-btn").addEventListener("click", toggleFullscreen);
 
+// 캔버스에 쓰는 고정 문구 (글꼴 미리 받기용)
+const PRELOAD_TEXT =
+  "포즈를맞춰라!그림과똑같은자세를잡으면상품증정SPACE또는화면을눌러시작학번입력" +
+  "성공아쉬워요일치율최고목표따라하세요거울처럼자세를준비하세요좋아요그대로유지초" +
+  "점수저장중됐어요못보냈어요연결되면자동으로다시보냅니다다음분은처음으로후" +
+  "플레이어인식됨전신이다보이도록한걸음뒤로가주세요카메라앞에서주세요님DB연결끊김실패새로고침";
+
 // ----------------------------------------------------------------------
 // 메인
 // ----------------------------------------------------------------------
@@ -200,13 +223,30 @@ async function main() {
   overlay.hidden = true;
 
   const game = new PoseGame(poses);
+  wg.preloadFonts(PRELOAD_TEXT + Object.keys(poses).join(""));
 
-  const tryStart = () => {
-    if (game.canStart()) game.startChallenge(performance.now() / 1000);
+  // 학번 입력 → 입장/1인 1회 확인 → 시도 차감이 끝나야 카운트다운 시작
+  const tryStart = async () => {
+    if (!game.canStart() || booth.status.asking) return;
+    const player = await booth.askStudent();
+    if (!player) return;
+    game.player = player;
+    game.save = null;
+    game.startChallenge(performance.now() / 1000);
   };
+  game.onFinish = (g) => {
+    g.save = { state: "saving", msg: "점수 저장 중..." };
+    booth.submit(g.finalScore).then((r) => { g.save = r; });
+  };
+  // 도전 중에 창을 닫으면 시도를 되돌려 재도전할 수 있게 한다 (최선 노력)
+  window.addEventListener("pagehide", () => {
+    if (game.inChallenge()) booth.release();
+  });
+
   canvas.addEventListener("pointerdown", tryStart);
   window.addEventListener("keydown", (e) => {
     if (e.target instanceof HTMLSelectElement) return;
+    if (booth.status.asking) return; // 학번 입력 창이 열려 있으면 게임 단축키는 무시
     if (e.code === "Space") {
       e.preventDefault();
       tryStart();
@@ -239,4 +279,5 @@ async function main() {
   requestAnimationFrame(frame);
 }
 
+booth.init();
 main();

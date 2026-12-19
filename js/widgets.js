@@ -1,16 +1,21 @@
 // 캔버스 그리기 도구 (반투명 패널, 진행 바, 링, 텍스트, 스켈레톤, 포즈 그림)
 import * as pr from "./config.js";
 
-// 색상 (RGB)
+// 색상 (RGB) — 축제 중앙 프로그램(festa2026_core)과 같은 색
 export const WHITE = [255, 255, 255];
-export const GRAY = [150, 150, 150];
-export const BLACK = [0, 0, 0];
-export const YELLOW = [255, 220, 0];
-export const GREEN = [60, 220, 80];
-export const ORANGE = [255, 150, 0];
-export const RED = [240, 70, 70];
+export const GRAY = [160, 168, 204];   // muted (어두운 배경 위 보조 글자)
+export const INK = [16, 21, 61];       // --ink
+export const INK2 = [43, 49, 99];      // --ink-2
+export const BLACK = INK;              // 반투명 패널/어둡게 하기는 검정 대신 ink
+export const COBALT = [34, 56, 214];   // --cobalt
+export const YELLOW = [255, 216, 58];  // --ticket
+export const GREEN = [47, 208, 138];   // --mint
+export const ORANGE = [255, 138, 61];
+export const RED = [255, 92, 138];     // --pink
+export const SKY = [79, 195, 255];
 
-const FONT_FAMILY = '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "NanumGothic", sans-serif';
+export const FONT_BODY = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+export const FONT_DISPLAY = `"Black Han Sans", ${FONT_BODY}`;
 
 // 관절 이름 -> 각도의 꼭짓점이 되는 랜드마크 인덱스 (예: left_elbow -> 13)
 const JOINT_INDEX = Object.fromEntries(
@@ -35,6 +40,27 @@ export function scoreColor(similarity) {
   return lerpColor(YELLOW, GREEN, (similarity - 0.5) / 0.5);
 }
 
+/** 둥근 사각형 채우기 */
+export function roundRect(ctx, x1, y1, x2, y2, r, color, alpha = 1) {
+  ctx.fillStyle = rgb(color, alpha);
+  ctx.beginPath();
+  ctx.roundRect(x1, y1, x2 - x1, y2 - y1, r);
+  ctx.fill();
+}
+
+/**
+ * 캔버스는 웹 글꼴을 스스로 받지 않으므로 화면에 쓸 글자를 미리 불러 둔다.
+ * (인터넷이 없으면 맑은 고딕 등 기본 글꼴로 그려진다)
+ */
+export function preloadFonts(sample) {
+  if (!document.fonts?.load) return Promise.resolve();
+  const text = sample + "0123456789%:./ ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  return Promise.allSettled([
+    document.fonts.load(`40px "Black Han Sans"`, text),
+    document.fonts.load(`800 40px "Pretendard Variable"`, text),
+  ]);
+}
+
 /** 반투명 사각형 */
 export function blendRect(ctx, x1, y1, x2, y2, color = BLACK, alpha = 0.5) {
   ctx.fillStyle = rgb(color, alpha);
@@ -47,7 +73,7 @@ export function dim(ctx, alpha, color = BLACK) {
 
 export function progressBar(ctx, x, y, w, h, ratio, color, border = true) {
   ratio = Math.min(1, Math.max(0, ratio));
-  blendRect(ctx, x, y, x + w, y + h, [40, 40, 40], 0.6);
+  blendRect(ctx, x, y, x + w, y + h, INK2, 0.75);
   if (ratio > 0) {
     ctx.fillStyle = rgb(color);
     ctx.fillRect(x, y, w * ratio, h);
@@ -61,7 +87,7 @@ export function progressBar(ctx, x, y, w, h, ratio, color, border = true) {
 
 export function ring(ctx, cx, cy, radius, ratio, color, thickness) {
   ctx.lineWidth = thickness;
-  ctx.strokeStyle = rgb([70, 70, 70]);
+  ctx.strokeStyle = rgb(INK2);
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.stroke();
@@ -101,17 +127,17 @@ const ALIGN = { l: "left", m: "center", r: "right" };
 
 /**
  * 텍스트 그리기. anchor: 'mm'(가운데), 'lm'(왼쪽 가운데), 'rm'(오른쪽 가운데).
- * outline 은 글자 바깥 검은 테두리 두께(px).
+ * outline 은 글자 바깥 테두리(ink) 두께(px). display: 제목용 굵은 글꼴(Black Han Sans).
  */
-export function text(ctx, str, x, y, size, color = WHITE, { anchor = "mm", bold = true, outline = 0 } = {}) {
+export function text(ctx, str, x, y, size, color = WHITE, { anchor = "mm", bold = true, outline = 0, display = false } = {}) {
   size = Math.max(4, Math.round(size));
-  ctx.font = `${bold ? "bold " : ""}${size}px ${FONT_FAMILY}`;
+  ctx.font = display ? `${size}px ${FONT_DISPLAY}` : `${bold ? "800 " : ""}${size}px ${FONT_BODY}`;
   ctx.textAlign = ALIGN[anchor[0]];
   ctx.textBaseline = "middle";
   if (outline > 0) {
     ctx.lineJoin = "round";
     ctx.lineWidth = outline * 2;
-    ctx.strokeStyle = "black";
+    ctx.strokeStyle = rgb(INK);
     ctx.strokeText(str, x, y);
   }
   ctx.fillStyle = rgb(color);

@@ -1,3 +1,17 @@
+/* 색과 글꼴은 축제 중앙 프로그램(festa2026_core)과 맞춘다 */
+:root {
+  --cobalt: #2238D6;
+  --cobalt-2: #1A2CB0;
+  --ink: #10153D;
+  --ink-2: #2B3163;
+  --muted: #A0A8CC;
+  --ticket: #FFD83A;
+  --pink: #FF5C8A;
+  --mint: #2FD08A;
+  --display: "Black Han Sans", "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
+  --body: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -6,9 +20,9 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: #000;
+  background: var(--ink);
   color: #fff;
-  font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  font-family: var(--body);
   overflow: hidden;
   user-select: none;
 }
@@ -33,7 +47,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #000;
+  background: var(--cobalt);
   text-align: center;
   padding: 2rem;
 }
@@ -43,14 +57,21 @@ body {
 }
 
 #overlay-msg {
-  font-size: clamp(1.2rem, 3vw, 2.2rem);
-  font-weight: bold;
+  font-family: var(--display);
+  font-size: clamp(1.4rem, 3.4vw, 2.6rem);
+  line-height: 1.4;
   white-space: pre-line;
-  color: rgb(255, 220, 0);
+  color: var(--ticket);
+}
+
+#overlay.error {
+  background: var(--ink);
 }
 
 #overlay.error #overlay-msg {
-  color: rgb(240, 70, 70);
+  font-family: var(--body);
+  font-weight: 800;
+  color: var(--pink);
 }
 
 /* 설정 버튼: 평소엔 거의 안 보이고 마우스를 올리면 드러남 */
@@ -62,7 +83,7 @@ body {
   height: 40px;
   border: none;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(16, 21, 61, 0.6);
   color: #fff;
   font-size: 22px;
   opacity: 0.15;
@@ -81,8 +102,9 @@ body {
   left: 12px;
   width: min(360px, calc(100vw - 24px));
   padding: 16px 20px;
-  border-radius: 12px;
-  background: rgba(20, 20, 20, 0.92);
+  border-radius: 18px;
+  background: var(--cobalt);
+  box-shadow: 0 0 0 4px var(--ink), 0 24px 60px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -94,7 +116,9 @@ body {
 
 #settings h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.4rem;
 }
 
 #settings label {
@@ -109,10 +133,28 @@ body {
 #settings .button {
   font: inherit;
   padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid #555;
-  background: #2a2a2a;
+  border-radius: 12px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
   color: #fff;
+}
+
+#settings select option {
+  background: var(--ink);
+}
+
+#settings button:focus-visible,
+#settings .button:focus-visible,
+#settings select:focus-visible,
+#settings-btn:focus-visible {
+  outline: 3px solid var(--ticket);
+  outline-offset: 2px;
+}
+
+#settings #settings-close {
+  background: var(--ticket);
+  color: var(--ink);
+  font-weight: 800;
 }
 
 #settings button,
@@ -125,5 +167,5 @@ body {
 #settings .hint {
   margin: 0;
   font-size: 0.8rem;
-  color: #aaa;
+  color: rgba(255, 255, 255, 0.75);
 }
