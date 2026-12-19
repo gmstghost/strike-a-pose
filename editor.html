@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>포즈 에디터</title>
+  <link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+  <header>
+    <h1>포즈 에디터</h1>
+    <a href="index.html">← 게임으로</a>
+  </header>
+
+  <main>
+    <!-- 왼쪽: 포즈 목록 -->
+    <aside class="panel" id="list-panel">
+      <h2>포즈 목록</h2>
+      <ul id="pose-list" role="listbox" aria-label="포즈 목록"></ul>
+      <div class="stack">
+        <button id="add-btn" type="button">새 포즈</button>
+        <button id="dup-btn" type="button">복제</button>
+        <button id="rename-btn" type="button">이름 변경</button>
+        <button id="delete-btn" type="button" class="danger">삭제</button>
+      </div>
+    </aside>
+
+    <!-- 가운데: 관절 각도 -->
+    <section class="panel" id="angle-panel">
+      <h2 id="pose-title">(포즈 없음)</h2>
+      <div id="sliders"></div>
+      <label class="check">
+        <input type="checkbox" id="mirror-check"> 좌우 대칭으로 같이 움직이기
+      </label>
+      <div class="row">
+        <button id="copy-left-btn" type="button">왼쪽 → 오른쪽 복사</button>
+        <button id="copy-right-btn" type="button">오른쪽 → 왼쪽 복사</button>
+      </div>
+      <p class="help">
+        팔꿈치/무릎: 0° 완전히 접힘 ~ 180° 쭉 폄<br>
+        어깨: 0° 팔 내림 / 90° 옆으로 / 180° 머리 위 / 270° 몸 앞 반대쪽<br>
+        골반: 180° 똑바로 / 90° 다리 옆으로 / 180° 이상 = 반대쪽 다리 쪽으로 꼬기
+      </p>
+    </section>
+
+    <!-- 오른쪽: 미리보기 / 카메라 -->
+    <section class="panel" id="preview-panel">
+      <canvas id="preview" width="640" height="480"></canvas>
+      <video id="video" playsinline muted hidden></video>
+      <div class="row">
+        <button id="cam-btn" type="button">카메라 켜기</button>
+        <button id="capture-btn" type="button" disabled>현재 자세 캡처 (3초 후)</button>
+        <select id="camera-select" hidden aria-label="카메라 선택"></select>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span id="status">assets/poses.json</span>
+    <div class="row">
+      <button id="revert-btn" type="button">파일에서 다시 불러오기</button>
+      <button id="save-as-btn" type="button">다른 파일로 저장</button>
+      <button id="save-btn" type="button" class="primary">저장 (Ctrl+S)</button>
+    </div>
+  </footer>
+
+  <script>
+    if (location.protocol === "file:") {
+      document.getElementById("status").textContent =
+        "이 파일은 직접 열 수 없습니다. 프로젝트 폴더의 start.bat 을 실행한 뒤 에디터를 여세요.";
+    }
+  </script>
+  <script type="module" src="js/editor.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>포즈를 맞춰라!</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <video id="video" playsinline muted></video>
+  <canvas id="screen"></canvas>
+
+  <div id="overlay">
+    <p id="overlay-msg">불러오는 중...</p>
+  </div>
+
+  <button id="settings-btn" title="설정 (C)" aria-label="설정">⚙</button>
+  <div id="settings" hidden>
+    <h2>설정</h2>
+    <label>
+      카메라
+      <select id="camera-select"></select>
+    </label>
+    <button id="fullscreen-btn" type="button">전체화면 (F)</button>
+    <a class="button" href="editor.html">포즈 에디터 열기</a>
+    <p class="hint">SPACE / 화면 클릭: 시작 · F: 전체화면 · C: 설정</p>
+    <button id="settings-close" type="button">닫기</button>
+  </div>
+
+  <script>
+    // 파일을 더블클릭해서 열면(file://) 브라우저가 모듈 로딩을 막으므로 안내만 띄운다
+    if (location.protocol === "file:") {
+      document.getElementById("overlay").classList.add("error");
+      document.getElementById("overlay-msg").textContent =
+        "이 파일은 직접 열 수 없습니다.\n" +
+        "프로젝트 폴더의 start.bat 을 더블클릭해서 실행하세요.";
+    }
+  </script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

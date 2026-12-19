@@ -1,0 +1,227 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #1b1b1d;
+  --panel: #252528;
+  --line: #3a3a3f;
+  --text: #eee;
+  --muted: #999;
+  --accent: rgb(255, 220, 0);
+  --danger: rgb(240, 70, 70);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #141416;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+header a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 220px 380px minmax(400px, 1fr);
+  gap: 12px;
+  padding: 12px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+#pose-title {
+  font-size: 17px;
+  color: var(--accent);
+  min-height: 1.5em;
+}
+
+button,
+select,
+input[type="number"] {
+  font: inherit;
+  color: var(--text);
+  background: #333338;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #3d3d44;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+  font-weight: bold;
+}
+
+button.primary:hover:not(:disabled) {
+  background: rgb(255, 232, 80);
+}
+
+button.danger {
+  color: var(--danger);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+/* 포즈 목록 */
+#pose-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  max-height: 420px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-height: 120px;
+}
+
+#pose-list li {
+  padding: 6px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #2e2e33;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#pose-list li:hover {
+  background: #2f2f34;
+}
+
+#pose-list li[aria-selected="true"] {
+  background: rgba(255, 220, 0, 0.18);
+  color: var(--accent);
+  font-weight: bold;
+}
+
+/* 관절 슬라이더 */
+#sliders {
+  display: grid;
+  grid-template-columns: 90px 1fr 58px 64px;
+  gap: 6px 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+#sliders input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+#sliders input[type="number"] {
+  width: 58px;
+  padding: 3px 4px;
+  text-align: right;
+}
+
+#sliders .live {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.help {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* 미리보기 */
+#preview {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  max-height: calc(100vh - 200px); /* 저장 버튼이 화면 밖으로 밀리지 않게 */
+  object-fit: contain;
+  background: #1e1e1e;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+#status {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#status.error {
+  color: var(--danger);
+}
+
+#status.ok {
+  color: rgb(60, 220, 80);
+}
+
+@media (max-width: 1100px) {
+  main {
+    grid-template-columns: 200px 1fr;
+  }
+
+  #preview-panel {
+    grid-column: 1 / -1;
+  }
+}
