@@ -21,6 +21,12 @@ window.BOOTH_CONFIG = {
     measurementId: "G-45702RFYWB"
   },
 
+  /* 로그인 아이디 뒤에 자동으로 붙는 도메인.
+     로그인 화면에 "booth" 라고 치면 Firebase 계정 "booth@card2026-festa.app" 으로 로그인합니다.
+     Firebase 콘솔에서 계정을 만들 때 이 도메인을 붙여서 만드세요. (실제 메일 주소가 아니어도 됨)
+  */
+  loginDomain: "card2026-festa.app",
+
   /* 2) 게임 목록
      - id    : 영어 소문자/숫자/밑줄만. 게임 프로그램에서 이 id 로 점수를 보냅니다. (축제 시작 후에는 바꾸지 마세요)
      - name  : 화면에 보이는 이름

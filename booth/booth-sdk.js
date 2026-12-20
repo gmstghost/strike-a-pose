@@ -98,9 +98,27 @@
     return e;
   }
   function friendlyError(e) {
+    var code = String((e && e.code) || '');
     var msg = String((e && (e.message || e.code)) || e || '');
-    if (/permission[_ ]denied/i.test(msg)) return 'DB 보안 규칙이 막았어요. README의 "보안 규칙"을 Firebase 콘솔에 붙여넣었는지 확인하세요.';
+    if (/permission[_ ]denied/i.test(msg)) return '권한이 없어요. 이 기기에 로그인한 계정으로는 할 수 없는 작업이에요. (관리자 기능은 관리자 계정으로 로그인해야 해요)';
+    if (/auth\/(invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login-credentials)/.test(code + msg)) return '아이디 또는 비밀번호가 맞지 않아요.';
+    if (/auth\/too-many-requests/.test(code + msg)) return '로그인 시도가 너무 많아요. 잠시 뒤에 다시 해 주세요.';
+    if (/auth\/network-request-failed/.test(code + msg)) return '인터넷 연결을 확인하세요.';
+    if (/auth\/operation-not-allowed/.test(code + msg)) return 'Firebase 콘솔에서 Authentication → 이메일/비밀번호 로그인을 켜 주세요.';
+    if (/auth\/(requests-from-referer|unauthorized-domain)/.test(code + msg)) return '이 주소에서는 로그인할 수 없어요. Firebase 콘솔 Authentication → 설정 → 승인된 도메인, API 키 제한을 확인하세요.';
     return msg || '알 수 없는 오류';
+  }
+  /* 로그인 아이디 ↔ Firebase 이메일: "booth" → "booth@{config.js 의 loginDomain}" */
+  var LOGIN_DOMAIN = String(CFG.loginDomain || '').replace(/^@/, '');
+  function idToEmail(id) {
+    id = String(id || '').trim().toLowerCase();
+    if (!id || id.indexOf('@') >= 0 || !LOGIN_DOMAIN) return id;
+    return id + '@' + LOGIN_DOMAIN;
+  }
+  function emailToId(email) {
+    email = String(email || '');
+    var suffix = '@' + LOGIN_DOMAIN.toLowerCase();
+    return LOGIN_DOMAIN && email.toLowerCase().slice(-suffix.length) === suffix ? email.slice(0, -suffix.length) : email;
   }
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -218,8 +236,9 @@
   /* ------------------------------------------------------------------ */
   /* 저장소 2: Firebase Realtime Database (무료 Spark 요금제)             */
   /* ------------------------------------------------------------------ */
+  function sdkReady() { var fb = global.firebase; return !!(fb && fb.database && fb.auth); }
   function loadFirebaseSdk() {
-    if (global.firebase && global.firebase.database) return Promise.resolve();
+    if (sdkReady()) return Promise.resolve();
     var bases = [];
     if (SCRIPT_BASE) bases.push(SCRIPT_BASE + 'vendor/');
     bases.push('https://www.gstatic.com/firebasejs/' + FIREBASE_VERSION + '/');
@@ -233,13 +252,16 @@
         if (global.firebase && global.firebase.database) return;
         return loadScript(base + 'firebase-database-compat.js');
       }).then(function () {
-        if (!(global.firebase && global.firebase.database)) return next();
+        if (global.firebase && global.firebase.auth) return;
+        return loadScript(base + 'firebase-auth-compat.js');
+      }).then(function () {
+        if (!sdkReady()) return next();
       }, function () { return next(); });
     }
     return next();
   }
 
-  function FirebaseDB(conf) { this.conf = conf; this.offset = 0; }
+  function FirebaseDB(conf) { this.conf = conf; this.offset = 0; this.user = null; this.isAdmin = false; }
   FirebaseDB.prototype.kind = 'firebase';
   FirebaseDB.prototype.init = function () {
     var self = this;
@@ -247,9 +269,26 @@
       var fb = global.firebase;
       var app = fb.apps && fb.apps.length ? fb.app() : fb.initializeApp(self.conf);
       self.db = app.database();
+      self.auth = app.auth();
+      return self._signIn();
+    }).then(function (user) {
+      self.user = user;
       self.db.ref('.info/serverTimeOffset').on('value', function (s) { self.offset = s.val() || 0; });
+      return withTimeout(self.db.ref('admins/' + user.uid).once('value'), 9000)
+        .then(function (s) { self.isAdmin = s.val() === true; }, function () { self.isAdmin = false; });
     });
   };
+  /* 이 기기에 저장된 로그인이 있으면 그대로, 없으면 로그인 화면을 띄움 */
+  FirebaseDB.prototype._signIn = function () {
+    var auth = this.auth;
+    return new Promise(function (resolve) {
+      var off = auth.onAuthStateChanged(function (u) {
+        off();
+        if (u) resolve(u); else resolve(showLogin(auth));
+      });
+    });
+  };
+  FirebaseDB.prototype.signOut = function () { return this.auth.signOut(); };
   FirebaseDB.prototype.ref = function (p) { return this.db.ref(splitPath(p).join('/') || '/'); };
   FirebaseDB.prototype.on = function (path, cb, opts, onError) {
     var q = this.ref(path);
@@ -305,6 +344,8 @@
     roster: {},
     connected: false,
     error: null,
+    user: null,          // Firebase 로그인 사용자 (데모 모드는 null)
+    isAdmin: false,      // admins/{uid} 가 true 인 계정 (데모 모드는 항상 true)
     hashPin: hashPin,
     friendlyError: friendlyError,
     DEFAULT_PIN_HASH: hashPin('0000'),
@@ -332,6 +373,8 @@
         self.db = adapter;
         var init = adapter.init ? adapter.init() : Promise.resolve();
         init.then(function () {
+          self.user = adapter.user || null;
+          self.isAdmin = self.mode === 'demo' ? true : !!adapter.isAdmin;
           var gotSettings = false, gotRoster = false, finished = false;
           var failTimer = setTimeout(function () {
             if (finished) return;
@@ -382,6 +425,12 @@
       return function () { var i = self._connSubs.indexOf(cb); if (i >= 0) self._connSubs.splice(i, 1); };
     },
     now: function () { return this.db ? this.db.now() : Date.now(); },
+    accountName: function () { return this.user ? (emailToId(this.user.email) || this.user.uid) : ''; },
+    /* 로그아웃 후 새로고침 → 로그인 화면이 다시 뜸 (다른 계정으로 바꿀 때) */
+    signOut: function () {
+      var p = this.db && this.db.signOut ? this.db.signOut() : Promise.resolve();
+      return p.then(function () { location.reload(); });
+    },
     deviceName: function () {
       try { return localStorage.getItem('booth_device_name') || ''; } catch (e) { return ''; }
     },
@@ -669,6 +718,12 @@
     '.bsdk-cancel{margin-top:12px;width:100%;height:40px;border:0;border-radius:12px;background:transparent;color:rgba(255,255,255,.8);font:inherit;font-size:15px;cursor:pointer}',
     '.bsdk-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483001;background:#10153D;color:#fff;padding:12px 18px;border-radius:12px;font:600 16px/1.3 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);border-left:6px solid #2FD08A;max-width:92vw}',
     '.bsdk-toast.err{border-left-color:#FF5C8A}',
+    '.bsdk-field{display:block;margin:0 0 10px;font-size:14px;font-weight:600}',
+    '.bsdk-input{display:block;width:100%;box-sizing:border-box;margin-top:6px;height:52px;padding:0 14px;border:0;border-radius:12px;background:#10153D;color:#fff;font:inherit;font-size:18px}',
+    '.bsdk-input:focus-visible{outline:3px solid #FFD83A;outline-offset:2px}',
+    '.bsdk-submit{width:100%;height:56px;border:0;border-radius:14px;background:#FFD83A;color:#10153D;font:inherit;font-size:20px;font-weight:800;cursor:pointer}',
+    '.bsdk-submit:disabled{opacity:.5;cursor:default}',
+    '.bsdk-submit:focus-visible{outline:3px solid #fff;outline-offset:2px}',
     '@media (prefers-reduced-motion:no-preference){.bsdk-panel{animation:bsdkIn .18s ease-out}@keyframes bsdkIn{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}}'
   ].join('\n');
 
@@ -694,6 +749,57 @@
     t.textContent = msg;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.remove(); }, ms || 3200);
+  }
+
+  /* 로그인 화면: 성공한 사용자로 resolve. 기기마다 한 번 로그인하면 브라우저에 기억됩니다. */
+  function showLogin(auth) {
+    injectCss();
+    return new Promise(function (resolve) {
+      var ov = el('div', 'bsdk-overlay');
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.setAttribute('aria-labelledby', 'bsdk-login-title');
+      var form = el('form', 'bsdk-panel');
+      form.noValidate = true;
+      var title = el('h2', 'bsdk-title', '이 기기 로그인');
+      title.id = 'bsdk-login-title';
+      var info = el('p', 'bsdk-msg', '부스·게임 기기는 부스 계정, 본부 관리자 기기는 관리자 계정으로 로그인하세요. 한 번 로그인하면 이 기기에 기억돼요.');
+      var lId = el('label', 'bsdk-field', '아이디');
+      var idIn = el('input', 'bsdk-input');
+      idIn.type = 'text'; idIn.name = 'username'; idIn.autocomplete = 'username'; idIn.required = true;
+      idIn.setAttribute('autocapitalize', 'none'); idIn.setAttribute('autocorrect', 'off'); idIn.spellcheck = false;
+      try { idIn.value = localStorage.getItem('booth_login_id') || ''; } catch (e) {}
+      lId.appendChild(idIn);
+      var lPw = el('label', 'bsdk-field', '비밀번호');
+      var pw = el('input', 'bsdk-input');
+      pw.type = 'password'; pw.name = 'password'; pw.autocomplete = 'current-password'; pw.required = true;
+      lPw.appendChild(pw);
+      var msg = el('p', 'bsdk-msg err', '');
+      msg.setAttribute('aria-live', 'polite');
+      var btn = el('button', 'bsdk-submit', '로그인');
+      btn.type = 'submit';
+      form.appendChild(title); form.appendChild(info); form.appendChild(lId); form.appendChild(lPw); form.appendChild(msg); form.appendChild(btn);
+      ov.appendChild(form);
+      function mount() { document.body.appendChild(ov); (idIn.value ? pw : idIn).focus(); }
+      if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = idIn.value.trim(), p = pw.value, em = idToEmail(id);
+        if (!id || !p) { msg.textContent = '아이디와 비밀번호를 입력하세요.'; return; }
+        if (em.indexOf('@') < 0) { msg.textContent = 'config.js 에 loginDomain 이 없어요. 관리자에게 알려 주세요.'; return; }
+        btn.disabled = true; msg.textContent = ''; btn.textContent = '로그인 중…';
+        auth.signInWithEmailAndPassword(em, p).then(function (cred) {
+          try { localStorage.setItem('booth_login_id', id); } catch (er) {}
+          ov.remove();
+          resolve(cred.user);
+        }, function (er) {
+          btn.disabled = false; btn.textContent = '로그인';
+          msg.textContent = friendlyError(er);
+          pw.select();
+        });
+      });
+    });
   }
 
   var SDK = {

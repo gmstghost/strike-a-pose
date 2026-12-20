@@ -164,6 +164,23 @@ body {
   text-decoration: none;
 }
 
+#settings .db-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+#settings .db-row button {
+  flex: none;
+  padding: 6px 12px;
+}
+
+#settings .db-row button[hidden] {
+  display: none;
+}
+
 #settings .hint {
   margin: 0;
   font-size: 0.8rem;

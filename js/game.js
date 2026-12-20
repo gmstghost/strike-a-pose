@@ -176,6 +176,16 @@ function toggleSettings(show = settings.hidden) {
 document.getElementById("settings-btn").addEventListener("click", () => toggleSettings());
 document.getElementById("settings-close").addEventListener("click", () => toggleSettings(false));
 document.getElementById("fullscreen-btn").addEventListener("click", toggleFullscreen);
+document.getElementById("logout-btn").addEventListener("click", () => {
+  if (confirm("이 기기의 DB 로그인을 해제할까요? 다시 로그인해야 점수를 저장할 수 있어요.")) booth.signOut();
+});
+// 설정 창을 열 때마다 DB 계정 표시를 새로 고친다
+setInterval(() => {
+  if (settings.hidden) return;
+  const { text } = booth.statusLine();
+  document.getElementById("db-account").textContent = text;
+  document.getElementById("logout-btn").hidden = !booth.status.account;
+}, 500);
 
 // 캔버스에 쓰는 고정 문구 (글꼴 미리 받기용)
 const PRELOAD_TEXT =
@@ -245,7 +255,8 @@ async function main() {
 
   canvas.addEventListener("pointerdown", tryStart);
   window.addEventListener("keydown", (e) => {
-    if (e.target instanceof HTMLSelectElement) return;
+    // 설정의 카메라 선택, DB 로그인 창의 아이디/비밀번호 입력 중에는 게임 단축키를 쓰지 않는다
+    if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
     if (booth.status.asking) return; // 학번 입력 창이 열려 있으면 게임 단축키는 무시
     if (e.code === "Space") {
       e.preventDefault();

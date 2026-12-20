@@ -11,6 +11,7 @@ export const status = {
   demo: false,        // booth/config.js 의 firebase 가 null 이면 데모 모드(이 브라우저에만 저장)
   error: null,        // 시작 실패 문구
   asking: false,      // 학번 입력 창이 열려 있음
+  account: "",        // 로그인한 계정 아이디 (예: booth). 데모 모드는 빈 값
 };
 
 const sdk = () => window.BoothSDK;
@@ -25,6 +26,7 @@ export async function init() {
     const core = window.BoothCore;
     status.ready = true;
     status.demo = core.mode === "demo";
+    status.account = core.accountName?.() || "";
     core.onConnection((c) => { status.connected = c; });
   } catch (e) {
     status.error = e?.message || String(e);
@@ -70,11 +72,16 @@ export function release() {
   try { sdk()?.releaseAttempt(); } catch { /* 무시 */ }
 }
 
+/** 이 기기의 DB 로그인 해제 (새로고침되며 로그인 창이 다시 뜬다) */
+export function signOut() {
+  window.BoothCore?.signOut();
+}
+
 /** 대기 화면 아래에 보여줄 DB 상태 한 줄 */
 export function statusLine() {
   if (status.error) return { text: `DB 연결 실패: ${status.error}  (F5로 새로고침)`, level: "error" };
-  if (!status.ready) return { text: "DB 연결 중...", level: "muted" };
+  if (!status.ready) return { text: "DB 연결 중... (처음이면 로그인 창에서 부스 계정으로 로그인)", level: "muted" };
   if (status.demo) return { text: "데모 모드: 점수가 이 컴퓨터에만 저장돼요", level: "warn" };
   if (!status.connected) return { text: "DB 연결 끊김: 와이파이를 확인하세요", level: "error" };
-  return { text: "DB 연결됨", level: "ok" };
+  return { text: status.account ? `DB 연결됨 · ${status.account} 계정` : "DB 연결됨", level: "ok" };
 }
