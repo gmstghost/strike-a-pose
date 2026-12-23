@@ -76,8 +76,9 @@ class PoseGame {
 
   // 찍은 순간의 일치율 하나로 성공/실패를 정한다
   finish(now, capturedScore) {
-    this.finalScore = capturedScore;
-    this.success = capturedScore >= pr.SUCCESS_THRESHOLD;
+    // 화면에 보이는 정수 점수로 판정한다 (89.6 → "90%"로 보이는데 실패 처리되는 문제 방지)
+    this.finalScore = Math.round(capturedScore);
+    this.success = this.finalScore >= pr.SUCCESS_THRESHOLD;
     this.setState(pr.STATE_RESULT, now);
     this.onFinish?.(this);
   }

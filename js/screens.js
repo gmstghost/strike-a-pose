@@ -133,7 +133,7 @@ function drawPlaying(ctx, g, now) {
   // 하단 일치율 게이지
   const panelY = h - 130 * s;
   wg.blendRect(ctx, 0, panelY, w, h, INK, 0.8);
-  const good = g.score >= pr.SUCCESS_THRESHOLD;
+  const good = Math.round(g.score) >= pr.SUCCESS_THRESHOLD;
   const barColor = good ? GREEN : wg.scoreColor(g.score / 100);
   wg.text(ctx, "일치율", 40 * s, panelY + 38 * s, 28 * s, WHITE, { anchor: "lm" });
   wg.text(ctx, `${Math.round(g.score)}%`, 40 * s, panelY + 88 * s, 58 * s, barColor, { anchor: "lm", outline: 2, display: true });
