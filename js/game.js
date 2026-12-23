@@ -35,9 +35,7 @@ class PoseGame {
     this.currentPoseName = null;
     this.targetAngles = {};
     this.jointScores = {};
-    this.score = 0;          // 평활화된 현재 일치율
-    this.bestScore = 0;
-    this.holdStart = null;   // 성공 기준 이상을 유지하기 시작한 시각
+    this.score = 0;          // 평활화된 현재 일치율 (화면 게이지용)
     this.success = false;
     this.finalScore = 0;
     this.playerStatus = "none"; // none / partial / ok
@@ -55,11 +53,6 @@ class PoseGame {
 
   remainingTime(now) {
     return Math.max(0, pr.CHALLENGE_TIME - (now - this.stateStart));
-  }
-
-  holdRatio(now) {
-    if (this.holdStart == null) return 0;
-    return Math.min(1, (now - this.holdStart) / pr.HOLD_SEC);
   }
 
   canStart() {
@@ -81,9 +74,10 @@ class PoseGame {
     this.setState(pr.STATE_COUNTDOWN, now);
   }
 
-  finish(now, success) {
-    this.success = success;
-    this.finalScore = success ? this.score : this.bestScore;
+  // 찍은 순간의 일치율 하나로 성공/실패를 정한다
+  finish(now, capturedScore) {
+    this.finalScore = capturedScore;
+    this.success = capturedScore >= pr.SUCCESS_THRESHOLD;
     this.setState(pr.STATE_RESULT, now);
     this.onFinish?.(this);
   }
@@ -96,27 +90,16 @@ class PoseGame {
 
     if (this.state === pr.STATE_COUNTDOWN) {
       if (now - this.stateStart >= pr.COUNTDOWN_SEC) {
-        this.score = this.bestScore = 0;
-        this.holdStart = null;
+        this.score = 0;
         this.setState(pr.STATE_PLAYING, now);
       }
     } else if (this.state === pr.STATE_PLAYING) {
       const raw = Object.keys(this.jointScores).length ? ut.calcMatchScore(this.jointScores) : 0;
       const a = pr.SCORE_SMOOTHING;
       this.score = a * raw + (1 - a) * this.score;
-      this.bestScore = Math.max(this.bestScore, this.score);
 
-      if (this.score >= pr.SUCCESS_THRESHOLD) {
-        if (this.holdStart == null) this.holdStart = now;
-        if (now - this.holdStart >= pr.HOLD_SEC) {
-          this.finish(now, true);
-          return;
-        }
-      } else {
-        this.holdStart = null;
-      }
-
-      if (this.remainingTime(now) <= 0) this.finish(now, false);
+      // 시작 후 CHALLENGE_TIME 초가 된 바로 이 프레임의 자세만 1번 찍어서 판정한다
+      if (this.remainingTime(now) <= 0) this.finish(now, raw);
     } else if (this.state === pr.STATE_RESULT) {
       // 점수 저장이 끝날 때까지는 결과 화면을 유지한다
       if (now - this.stateStart > pr.RESULT_DISPLAY_SEC && this.save?.state !== "saving") {
@@ -192,7 +175,7 @@ const PRELOAD_TEXT =
   "포즈를맞춰라!그림과똑같은자세를잡으면상품증정SPACE또는화면을눌러시작학번입력" +
   "성공아쉬워요일치율최고목표따라하세요거울처럼자세를준비하세요좋아요그대로유지초" +
   "점수저장중됐어요못보냈어요연결되면자동으로다시보냅니다다음분은처음으로후" +
-  "플레이어인식됨전신이다보이도록한걸음뒤로가주세요카메라앞에서주세요님DB연결끊김실패새로고침";
+  "플레이어인식됨촬영찰칵전신이다보이도록한걸음뒤로가주세요카메라앞에서주세요님DB연결끊김실패새로고침";
 
 // ----------------------------------------------------------------------
 // 메인

@@ -123,11 +123,18 @@ function drawPlaying(ctx, g, now) {
     wg.text(ctx, msg, w / 2, h * 0.42 + 40 * s, 44 * s, WHITE, { outline: 2 });
   }
 
+  // 촬영 직전에는 가운데에 큰 숫자
+  if (remain <= pr.URGENT_TIME && remain > 0) {
+    const frac = 1 - (remain % 1);
+    const size = 220 * s * (1.3 - 0.3 * Math.min(1, frac * 3));
+    wg.text(ctx, String(Math.ceil(remain)), w * 0.4, h * 0.45, size, YELLOW, { outline: 7 * s, display: true });
+  }
+
   // 하단 일치율 게이지
   const panelY = h - 130 * s;
   wg.blendRect(ctx, 0, panelY, w, h, INK, 0.8);
-  const holding = g.holdStart != null;
-  const barColor = holding ? GREEN : wg.scoreColor(g.score / 100);
+  const good = g.score >= pr.SUCCESS_THRESHOLD;
+  const barColor = good ? GREEN : wg.scoreColor(g.score / 100);
   wg.text(ctx, "일치율", 40 * s, panelY + 38 * s, 28 * s, WHITE, { anchor: "lm" });
   wg.text(ctx, `${Math.round(g.score)}%`, 40 * s, panelY + 88 * s, 58 * s, barColor, { anchor: "lm", outline: 2, display: true });
 
@@ -136,14 +143,14 @@ function drawPlaying(ctx, g, now) {
   const tx = bx + (bw * pr.SUCCESS_THRESHOLD) / 100;
   wg.line(ctx, tx, by - 10 * s, tx, by + bh + 6 * s, WHITE, Math.max(2, 3 * s));
   wg.text(ctx, `목표 ${pr.SUCCESS_THRESHOLD}%`, tx, by - 26 * s, 24 * s, WHITE);
-  if (holding) {
+  if (good) {
     wg.text(ctx, "좋아요! 그대로 유지!", bx + bw / 2 - 120 * s, by - 26 * s, 30 * s, GREEN, { outline: 2 });
   }
 
-  // 유지 진행 링
+  // 촬영까지 남은 시간 링
   const rcx = w - 85 * s, rcy = panelY + 65 * s;
-  wg.ring(ctx, rcx, rcy, 45 * s, g.holdRatio(now), GREEN, Math.max(4, 9 * s));
-  wg.text(ctx, "유지", rcx, rcy, 26 * s, holding ? GREEN : GRAY);
+  wg.ring(ctx, rcx, rcy, 45 * s, 1 - remain / pr.CHALLENGE_TIME, urgent ? RED : YELLOW, Math.max(4, 9 * s));
+  wg.text(ctx, "촬영", rcx, rcy, 26 * s, urgent ? RED : GRAY);
 }
 
 function drawResult(ctx, g, now) {
@@ -151,7 +158,7 @@ function drawResult(ctx, g, now) {
   const s = wg.uiScale(ctx);
   const elapsed = now - g.stateStart;
 
-  if (g.success && elapsed < 0.5) wg.dim(ctx, 0.8 * (1 - elapsed / 0.5), WHITE); // 성공 순간 번쩍
+  if (elapsed < 0.5) wg.dim(ctx, 0.8 * (1 - elapsed / 0.5), WHITE); // 찰칵! 찍는 순간 번쩍
   wg.dim(ctx, 0.6);
   playerChip(ctx, g, 50 * s);
 
@@ -162,7 +169,7 @@ function drawResult(ctx, g, now) {
     wg.text(ctx, "상품을 받아가세요!", w / 2, h * 0.27 + 205 * s, 46 * s, YELLOW, { outline: 3 });
   } else {
     wg.text(ctx, "아쉬워요!", w / 2, h * 0.27, 160 * s * pop, ORANGE, { outline: 7 * s, display: true });
-    wg.text(ctx, `최고 일치율 ${Math.round(g.finalScore)}%   (목표 ${pr.SUCCESS_THRESHOLD}%)`,
+    wg.text(ctx, `일치율 ${Math.round(g.finalScore)}%   (목표 ${pr.SUCCESS_THRESHOLD}%)`,
       w / 2, h * 0.27 + 130 * s, 44 * s, WHITE, { outline: 3 });
   }
 

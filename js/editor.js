@@ -24,7 +24,7 @@ const DEFAULT_POSE = { // 새 포즈 기본값 = 차렷
   left_knee: 175, right_knee: 175,
 };
 const PREVIEW_W = 640, PREVIEW_H = 480;
-const CAPTURE_DELAY = 3; // 캡처 버튼을 누르고 실제로 찍기까지 (자리 잡을 시간)
+const CAPTURE_DELAY = 10; // 캡처 버튼을 누르고 실제로 찍기까지 (자리 잡을 시간). 이 시점의 자세를 1번만 찍는다
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("preview");
@@ -368,7 +368,8 @@ function renderCamera() {
       wg.text(ctx, String(Math.floor(left) + 1), w / 2, h / 2, 200 * s, wg.YELLOW, { outline: 6 });
     } else {
       captureAt = null;
-      doCapture();
+      $("capture-btn").disabled = false;
+      doCapture(); // 10초가 된 바로 이 프레임의 자세만 1번 찍는다
       flashUntil = now + 300;
     }
   }
@@ -458,7 +459,9 @@ $("copy-left-btn").addEventListener("click", () => copySide("left"));
 $("copy-right-btn").addEventListener("click", () => copySide("right"));
 $("cam-btn").addEventListener("click", toggleCamera);
 $("capture-btn").addEventListener("click", () => {
+  if (captureAt != null) return; // 카운트다운 중이면 무시 (한 번만 캡처)
   captureAt = performance.now() + CAPTURE_DELAY * 1000;
+  $("capture-btn").disabled = true;
 });
 $("camera-select").addEventListener("change", async (e) => {
   try {

@@ -14,15 +14,14 @@ export const MEDIAPIPE_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vis
 // ==================================================================
 // 1. 게임 설정값
 // ==================================================================
-export const CHALLENGE_TIME = 8;       // 도전 제한시간(초)
+export const CHALLENGE_TIME = 10;      // 도전 시작 후 이 시간이 지나면 그 순간의 자세를 1번만 찍어 판정(초)
 export const SUCCESS_THRESHOLD = 90;   // 성공 기준 일치율(%)
 export const COUNTDOWN_SEC = 3;        // 시작 전 카운트다운(초)
 export const RESULT_DISPLAY_SEC = 4;   // 결과 화면 유지 시간(초)
-export const HOLD_SEC = 0.5;           // 성공 기준 이상을 이 시간만큼 유지해야 성공(초)
-export const URGENT_TIME = 3;          // 남은 시간이 이 이하면 타이머가 빨갛게 깜빡임(초)
+export const URGENT_TIME = 3;          // 남은 시간이 이 이하면 타이머가 빨갛게 깜빡이고 가운데에 큰 숫자(초)
 
 // 점수 판정
-export const SCORE_SMOOTHING = 0.35;   // 일치율 지수이동평균 계수
+export const SCORE_SMOOTHING = 0.35;   // 화면 게이지용 일치율 지수이동평균 계수 (판정에는 안 씀)
 export const MIN_VISIBILITY = 0.5;     // 이보다 가시성이 낮은 관절은 '안 보임'으로 처리
 export const ANGLE_TOLERANCE = 90.0;   // 목표 각도와 이만큼 차이 나면 해당 관절 0점
 
