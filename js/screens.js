@@ -166,7 +166,7 @@ function drawResult(ctx, g, now) {
   if (g.success) {
     wg.text(ctx, "성공!", w / 2, h * 0.27, 180 * s * pop, GREEN, { outline: 7 * s, display: true });
     wg.text(ctx, `일치율 ${Math.round(g.finalScore)}%`, w / 2, h * 0.27 + 140 * s, 52 * s, WHITE, { outline: 3 });
-    wg.text(ctx, "상품을 받아가세요!", w / 2, h * 0.27 + 205 * s, 46 * s, YELLOW, { outline: 3 });
+    wg.text(ctx, "다음 게임을 진행해 주세요!", w / 2, h * 0.27 + 205 * s, 46 * s, YELLOW, { outline: 3 });
   } else {
     wg.text(ctx, "아쉬워요!", w / 2, h * 0.27, 160 * s * pop, ORANGE, { outline: 7 * s, display: true });
     wg.text(ctx, `일치율 ${Math.round(g.finalScore)}%   (목표 ${pr.SUCCESS_THRESHOLD}%)`,
